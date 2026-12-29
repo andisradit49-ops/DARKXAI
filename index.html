@@ -1,0 +1,92 @@
+
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#09090b">
+<title>DRAKXAI | AI Assistant</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+
+<div class="layout">
+
+<aside class="sidebar">
+  <div class="brand">
+    <div class="brand-icon">D</div>
+    <div>
+      <div class="brand-name">DRAKXAI</div>
+      <small>RED NEON INTELLIGENCE</small>
+    </div>
+  </div>
+
+  <button id="newChat" class="new-chat">＋ New Chat</button>
+
+  <div class="section-label">MODEL AI</div>
+  <select id="model">
+    <option value="">Loading models...</option>
+  </select>
+
+  <div class="section-label">MODE</div>
+  <select id="mode">
+    <option value="general">General Assistant</option>
+    <option value="coding">Coding Mode</option>
+    <option value="creative">Creative Mode</option>
+    <option value="study">Study Mode</option>
+  </select>
+
+  <div class="section-label">RIWAYAT</div>
+  <div id="history" class="history"></div>
+
+  <div class="sidebar-footer">
+    <span class="online-dot"></span>
+    <span id="serverStatus">Checking server...</span>
+  </div>
+</aside>
+
+<main class="main">
+
+<header class="topbar">
+  <div>
+    <b>DRAKXAI CHAT</b>
+    <div class="substatus">MULTI MODEL CLOUD AI</div>
+  </div>
+  <button id="clearChat" class="icon-button">⌫</button>
+</header>
+
+<section id="chat" class="chat">
+  <div class="welcome" id="welcome">
+    <div class="big-icon">✦</div>
+    <h1>WELCOME TO <span>DRAKXAI</span></h1>
+    <p>Your AI workspace. Ask, create, learn and build.</p>
+
+    <div class="suggestions">
+      <button data-prompt="Buatkan website modern menggunakan HTML CSS dan JavaScript">✦ Build Website</button>
+      <button data-prompt="Bantu aku membuat program Python">⌘ Coding</button>
+      <button data-prompt="Berikan ide kreatif untuk proyek baru">✧ Creative Ideas</button>
+      <button data-prompt="Ajari aku tentang artificial intelligence">◈ Learn AI</button>
+    </div>
+  </div>
+</section>
+
+<footer class="composer-area">
+  <div class="composer">
+    <textarea id="prompt" rows="2"
+      placeholder="Ketik pesan kepada DRAKXAI..."></textarea>
+    <div class="composer-bottom">
+      <span>✦ DRAKXAI CLOUD</span>
+      <button id="send" class="send">➤</button>
+    </div>
+  </div>
+  <p class="disclaimer">
+    AI can make mistakes. Verify important information.
+  </p>
+</footer>
+
+</main>
+</div>
+
+<script src="/app.js" defer></script>
+</body>
+</html>
