@@ -1,0 +1,228 @@
+
+const $ = id => document.getElementById(id);
+
+const chat = $("chat");
+const promptInput = $("prompt");
+const modelSelect = $("model");
+
+let messages = [];
+let chats = [];
+let busy = false;
+
+function escapeHTML(value){
+ return String(value).replace(/[&<>"']/g, c => ({
+  "&":"&amp;","<":"&lt;",">":"&gt;",
+  '"':"&quot;","'":"&#39;"
+ }[c]));
+}
+
+function formatText(value){
+ let safe = escapeHTML(value);
+
+ safe = safe.replace(/```(\w*)\n?([\s\S]*?)```/g,
+  (_, lang, code) => `<pre><code>${code}</code></pre>`);
+
+ safe = safe.replace(/`([^`]+)`/g,"<code>$1</code>");
+ safe = safe.replace(/\*\*(.*?)\*\*/g,"<b>$1</b>");
+ safe = safe.replace(/\n/g,"<br>");
+
+ return safe;
+}
+
+function addMessage(role, text){
+ const el = document.createElement("div");
+ el.className = "message " + role;
+
+ const avatar = document.createElement("div");
+ avatar.className = "avatar";
+ avatar.textContent = role === "user" ? "YOU" : "AI";
+
+ const content = document.createElement("div");
+ content.className = "content";
+ content.innerHTML = formatText(text);
+
+ el.append(avatar, content);
+ chat.appendChild(el);
+ chat.scrollTop = chat.scrollHeight;
+
+ return content;
+}
+
+async function loadModels(){
+ try{
+  const response = await fetch("/api/models");
+  const data = await response.json();
+
+  if(!response.ok) throw new Error(data.error);
+
+  modelSelect.innerHTML = "";
+
+  const models = data.models || [];
+
+  models.sort((a,b)=>{
+   const preferred = ["openai/","google/","anthropic/","deepseek/","meta-llama/"];
+   const aFeatured = preferred.some(p=>a.id.startsWith(p));
+   const bFeatured = preferred.some(p=>b.id.startsWith(p));
+   return Number(bFeatured)-Number(aFeatured) ||
+     a.name.localeCompare(b.name);
+  });
+
+  models.forEach(model=>{
+   const option = document.createElement("option");
+   option.value = model.id;
+   option.textContent = model.name;
+   modelSelect.appendChild(option);
+  });
+
+  if(!models.length) throw new Error("Tidak ada model tersedia.");
+
+  $("serverStatus").textContent = "Cloud AI connected";
+
+ }catch(error){
+  modelSelect.innerHTML = '<option value="">Models unavailable</option>';
+  $("serverStatus").textContent = "Model connection failed";
+  console.error(error);
+ }
+}
+
+async function checkServer(){
+ try{
+  const response = await fetch("/health");
+  const data = await response.json();
+  $("serverStatus").textContent =
+   data.status === "ok" ? "Server online" : "Server offline";
+ }catch{
+  $("serverStatus").textContent = "Server offline";
+ }
+}
+
+function showWelcome(){
+ chat.innerHTML = `
+ <div class="welcome" id="welcome">
+  <div class="big-icon">✦</div>
+  <h1>WELCOME TO <span>DRAKXAI</span></h1>
+  <p>Your AI workspace. Ask, create, learn and build.</p>
+ </div>`;
+}
+
+function newChat(){
+ messages = [];
+ showWelcome();
+}
+
+function renderHistory(){
+ $("history").innerHTML = "";
+
+ chats.forEach((item,index)=>{
+  const el = document.createElement("div");
+  el.className = "history-item";
+  el.textContent = item.title;
+  el.addEventListener("click",()=>loadHistory(index));
+  $("history").appendChild(el);
+ });
+}
+
+function loadHistory(index){
+ messages = [...chats[index].messages];
+ chat.innerHTML = "";
+ messages.forEach(m=>addMessage(m.role,m.content));
+}
+
+async function sendMessage(){
+ if(busy) return;
+
+ const text = promptInput.value.trim();
+ const model = modelSelect.value;
+
+ if(!text) return;
+
+ if(!model){
+  alert("Pilih model AI terlebih dahulu.");
+  return;
+ }
+
+ document.getElementById("welcome")?.remove();
+ promptInput.value = "";
+
+ messages.push({
+  role:"user",
+  content:text
+ });
+
+ addMessage("user",text);
+
+ const output = addMessage("assistant","DRAKXAI sedang berpikir...");
+
+ busy = true;
+ $("send").disabled = true;
+
+ try{
+  const response = await fetch("/api/chat",{
+   method:"POST",
+   headers:{
+    "Content-Type":"application/json"
+   },
+   body:JSON.stringify({
+    model,
+    mode:$("mode").value,
+    messages
+   })
+  });
+
+  const data = await response.json();
+
+  if(!response.ok){
+   throw new Error(data.error || "AI request failed.");
+  }
+
+  messages.push({
+   role:"assistant",
+   content:data.answer
+  });
+
+  output.innerHTML = formatText(data.answer);
+
+  chats.unshift({
+   title:text.slice(0,45),
+   messages:[...messages]
+  });
+
+  chats = chats.slice(0,30);
+  renderHistory();
+
+ }catch(error){
+  output.innerHTML =
+   `<div style="color:#ff5365">
+   <b>ERROR:</b> ${escapeHTML(error.message)}
+   </div>`;
+
+  messages.pop();
+
+ }finally{
+  busy = false;
+  $("send").disabled = false;
+  chat.scrollTop = chat.scrollHeight;
+ }
+}
+
+$("send").addEventListener("click",sendMessage);
+
+promptInput.addEventListener("keydown",event=>{
+ if(event.key==="Enter" && !event.shiftKey){
+  event.preventDefault();
+  sendMessage();
+ }
+});
+
+$("newChat").addEventListener("click",newChat);
+$("clearChat").addEventListener("click",newChat);
+
+document.querySelectorAll("[data-prompt]").forEach(button=>{
+ button.addEventListener("click",()=>{
+  promptInput.value=button.dataset.prompt;
+  sendMessage();
+ });
+});
+
+checkServer();
+loadModels();
